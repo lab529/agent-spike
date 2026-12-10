@@ -14,6 +14,9 @@ case "$variant" in
     custom-bearer)
         printf 'Bearer %s' "${CLAUDE_CODE_OAUTH_TOKEN:?}" | sbx secret set-custom -g \
             --host api.anthropic.com --env CLAUDE_CODE_OAUTH_TOKEN --header Authorization --value-stdin ;;
+    custom-authz)
+        printf '%s' "${CLAUDE_CODE_OAUTH_TOKEN:?}" | sbx secret set-custom -g \
+            --host api.anthropic.com --env CLAUDE_CODE_OAUTH_TOKEN --header Authorization --value-stdin ;;
     anthropic-service)
         printf '%s' "${CLAUDE_CODE_OAUTH_TOKEN:?}" | sbx secret set -g anthropic --force --value-stdin 2>/dev/null \
             || sbx secret set -g anthropic --force -t "${CLAUDE_CODE_OAUTH_TOKEN}" ;;
@@ -33,7 +36,19 @@ sbx exec "$name" -- sh -c 'env | grep -E "ANTHROPIC|CLAUDE|TOKEN|PROXY" | sed -E
 leaks=$(sbx exec "$name" -- sh -c '
     { env; cat /proc/[0-9]*/environ 2>/dev/null | tr "\0" "\n"; } | grep -c "sk-ant-" ;
     grep -rIl "sk-ant-" "$HOME" /etc /tmp /run /workspace 2>/dev/null | wc -l' 2>/dev/null | awk '{s+=$1} END {print s+0}')
+echo "== files containing sk-ant- (paths only)"
+# shellcheck disable=SC2016  # expanded inside the VM
+sbx exec "$name" -- sh -c 'grep -rIl "sk-ant-" "$HOME" /etc /tmp /run /workspace 2>/dev/null' || true
 report "real token absent from VM (env, /proc, files)" "$([[ "${leaks:-x}" == 0 ]] && echo PASS || echo "FAIL (hits=${leaks:-unknown})")"
+
+# shellcheck disable=SC2016  # expanded inside the VM
+api=$(sbx exec "$name" -- sh -c 'curl -sS -m 30 -o /tmp/api.json -w "%{http_code}" https://api.anthropic.com/v1/messages \
+    -H "Authorization: Bearer ${CLAUDE_CODE_OAUTH_TOKEN}" -H "anthropic-beta: oauth-2025-04-20" \
+    -H "anthropic-version: 2023-06-01" -H "content-type: application/json" \
+    -d "{\"model\":\"claude-haiku-5-5\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}";
+    echo; head -c 300 /tmp/api.json' 2>&1)
+echo "== direct API call through the proxy: $api"
+report "API accepts placeholder (proxy substituted)" "$([[ "$api" == 200* ]] && echo PASS || echo "FAIL (http ${api:0:3})")"
 
 out=$(sbx exec "$name" -- claude -p "Reply with exactly the text S1-OK and nothing else." --output-format json 2>&1)
 rc=$?

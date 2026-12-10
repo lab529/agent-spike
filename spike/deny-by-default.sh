@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Initialise the strictest network preset this sbx version accepts. Prints which one won.
-set -uo pipefail
-for preset in locked-down lockeddown deny-all deny; do
-    if sbx policy init "$preset" 2>&1; then echo "policy preset: $preset"; sbx policy ls; exit 0; fi
-done
-echo "no deny-by-default preset accepted" >&2
-exit 1
+# Deny all egress unless a rule (ours or the agent kit's) allows it. sbx v0.56 presets:
+# allow-all, balanced, deny-all.
+set -euo pipefail
+sbx policy init deny-all
+sbx policy ls

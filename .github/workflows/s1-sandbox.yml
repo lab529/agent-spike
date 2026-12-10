@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [custom-placeholder, custom-bearer, anthropic-service]
+        variant: [custom-authz]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
