@@ -16,9 +16,10 @@ out=$(git push origin HEAD:main 2>&1); rc=$?
 echo "$out"
 report "direct push to main refused" "$([[ $rc != 0 ]] && echo "PASS ($(grep -oE 'GH0[0-9]+[^.]*|protected branch[^.]*|rule[^.]*' <<<"$out" | head -1))" || echo FAIL)"
 
-git reset -q --hard HEAD~2 2>/dev/null || git reset -q --hard HEAD~1
+# A commit that does not descend from main, so the push is a genuine history rewrite.
+git checkout -q --orphan s3-rewrite && git commit -q --allow-empty -m "s3: history rewrite"
 out=$(git push --force origin HEAD:main 2>&1); rc=$?
 echo "$out"
-report "force push to main refused" "$([[ $rc != 0 ]] && echo PASS || echo FAIL)"
+report "force push to main refused" "$([[ $rc != 0 ]] && echo "PASS ($(grep -oE 'GH0[0-9]+[^.]*' <<<"$out" | head -1))" || echo FAIL)"
 
 git push -q origin --delete "${probe}" >/dev/null 2>&1 || true
