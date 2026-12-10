@@ -13,7 +13,12 @@ services:
       interval: 2s
       retries: 60
   worker:
-    build: {context: ., dockerfile: worker/Containerfile}
+    build:
+      context: .
+      dockerfile: worker/Containerfile
+      args:
+        MARKETPLACES: ${MARKETPLACES:-lab529/agent-spike}
+        PLUGINS: ${PLUGINS:-workflow@agent-spike}
     depends_on: {gateway: {condition: service_healthy}}
     environment:
       CLAUDE_CODE_OAUTH_TOKEN: placeholder-the-gateway-substitutes-this

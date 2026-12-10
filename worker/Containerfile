@@ -5,8 +5,8 @@ USER worker
 RUN curl -fsSL https://claude.ai/install.sh | bash
 ENV PATH=/home/worker/.local/bin:${PATH} DISABLE_AUTOUPDATER=1
 # Plugins are installed while the build still has network; the running worker has none.
-ARG MARKETPLACE=lab529/agent-spike
+ARG MARKETPLACES=lab529/agent-spike
 ARG PLUGINS="workflow@agent-spike"
-RUN set -eu; claude plugin marketplace add "${MARKETPLACE}"; \
+RUN set -eu; for m in ${MARKETPLACES}; do claude plugin marketplace add "$m"; done; \
     for p in ${PLUGINS}; do claude plugin install "$p"; done; claude plugin list
 WORKDIR /workspace
