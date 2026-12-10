@@ -5,7 +5,7 @@ services:
     build: {context: ., dockerfile: gateway/Containerfile}
     command: [/etc/gateway/services.yaml, deny]
     environment:
-      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:?}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}   # entrypoint refuses an empty value
     volumes: [run-gateway:/run/gateway]
     networks: [gated, default]
     healthcheck:
