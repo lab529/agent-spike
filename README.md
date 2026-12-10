@@ -11,3 +11,19 @@ by off-the-shelf parts. Dummy code only; delete this repo when the findings issu
 | S3 | Does a ruleset refuse a direct and a force push to `main` from the workflow's token? | `s3-ruleset.yml` |
 | S4 | Read-only sandboxed review → writer job posts an advisory PR review | `s4-review.yml` |
 | S5 | A consumer repo needs only a caller workflow + `.claude/settings.json` + `mise.toml` | — |
+
+## Usage
+
+Source `src/hello.sh`, then call:
+
+- `greet [name]` prints a greeting; the name defaults to `world`.
+
+  ```bash
+  greet lex   # hello, lex
+  ```
+
+- `farewell [name]` prints a farewell; the name defaults to `world`.
+
+  ```bash
+  farewell lex   # goodbye, lex
+  ```
