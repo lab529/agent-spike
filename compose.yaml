@@ -25,7 +25,8 @@ services:
       GIT_AUTHOR_EMAIL: agent@users.noreply.github.com
       GIT_COMMITTER_NAME: agent
       GIT_COMMITTER_EMAIL: agent@users.noreply.github.com
-    volumes: [run-gateway:/run/gateway:ro, ./:/workspace]
+    # The project under work, and this harness read-only beside it.
+    volumes: [run-gateway:/run/gateway:ro, "${WORKSPACE:-.}:/workspace", ./:/harness:ro]
     networks: [gated]
 volumes:
   run-gateway:

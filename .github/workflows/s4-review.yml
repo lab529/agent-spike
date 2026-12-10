@@ -13,21 +13,26 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      # The code under review at the root; the harness (gateway, worker, prompts) at the
+      # workflow's own commit, beside it and out of the reviewed tree.
       - uses: actions/checkout@v7
-        with: {fetch-depth: 0}
-      - run: spike/review-context.sh "${{ inputs.pr }}"
-      - run: git checkout -q --detach "origin/$(cat .task/head)"
-      - run: docker compose build && docker compose up -d --wait gateway
+        with: {fetch-depth: 0, ref: "refs/pull/${{ inputs.pr }}/head"}
+      - uses: actions/checkout@v7
+        with: {path: .harness, ref: "${{ github.sha }}"}
+      - run: echo .harness >> .git/info/exclude && .harness/spike/review-context.sh "${{ inputs.pr }}"
+      - run: docker compose -f .harness/compose.yaml build && docker compose -f .harness/compose.yaml up -d --wait gateway
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       - name: Reviewer
+        env:
+          WORKSPACE: ${{ github.workspace }}
         run: |
-          chmod -R a+w . && cp spike/review-prompt.md .task/prompt.md
-          docker compose run --rm --no-deps worker spike/proxy-env.sh sh -c \
+          chmod -R a+w . && cp .harness/spike/review-prompt.md .task/prompt.md
+          docker compose -f .harness/compose.yaml run --rm --no-deps worker /harness/spike/proxy-env.sh sh -c \
             'claude -p "$(cat .task/prompt.md)" --dangerously-skip-permissions --output-format json > .task/run.json' || true
           jq -r '.result // "(reviewer produced no result)"' .task/run.json > .task/review.md
           echo "skills used: $(jq -r '[.. | objects | select(.name? == "Skill") ] | length' .task/run.json 2>/dev/null)"
-          git status --porcelain | grep -v '^?? .task/' && echo "::warning::reviewer modified the tree" || true
+          git status --porcelain | grep -v '^?? .task/$' && echo "::warning::reviewer modified the tree" || true
       - uses: actions/upload-artifact@v7
         with: {name: review, path: .task/, retention-days: 3, include-hidden-files: true}
   post:
