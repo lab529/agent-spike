@@ -21,6 +21,10 @@ services:
       SSL_CERT_FILE: /run/gateway/ca-bundle.pem
       CURL_CA_BUNDLE: /run/gateway/ca-bundle.pem
       GIT_SSL_CAINFO: /run/gateway/ca-bundle.pem
+      GIT_AUTHOR_NAME: agent
+      GIT_AUTHOR_EMAIL: agent@users.noreply.github.com
+      GIT_COMMITTER_NAME: agent
+      GIT_COMMITTER_EMAIL: agent@users.noreply.github.com
     volumes: [run-gateway:/run/gateway:ro, ./:/workspace]
     networks: [gated]
 volumes:
