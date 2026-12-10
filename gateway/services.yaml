@@ -1,0 +1,9 @@
+# The agent reaches Claude and nothing else: GitHub context is pre-fetched into the
+# prompt and pushes happen in a separate writer job.
+services:
+  - name: anthropic-messages
+    host: api.anthropic.com/v1/messages*
+    auth: {type: bearer, token: CLAUDE_CODE_OAUTH_TOKEN}
+  - name: anthropic-claude-code
+    host: api.anthropic.com/api/claude_code/*
+    auth: {type: bearer, token: CLAUDE_CODE_OAUTH_TOKEN}

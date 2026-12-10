@@ -1,0 +1,26 @@
+name: S1b gateway
+# Fallback for S1: the template's Agent Vault gateway, standalone, on a stock runner.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  s1b:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build
+      - run: docker compose up -d --wait gateway
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      - name: Checks inside the worker
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: unused-by-run   # compose interpolation only; the running gateway already holds it
+        run: |
+          chmod a+w . && docker compose run --rm --no-deps worker spike/s1b-check.sh || true
+          { echo '| spike | check | result |'; echo '|---|---|---|'; cat .s1b-summary.md; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: docker compose logs gateway | grep -E 'proxy_request|gateway:' | tail -40
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: unused

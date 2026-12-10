@@ -1,0 +1,29 @@
+# S1b: the agent's worker can reach only its Gateway (internal network); the Gateway
+# holds the subscription token and substitutes it for the worker's placeholder.
+services:
+  gateway:
+    build: {context: ., dockerfile: gateway/Containerfile}
+    command: [/etc/gateway/services.yaml, deny]
+    environment:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:?}
+    volumes: [run-gateway:/run/gateway]
+    networks: [gated, default]
+    healthcheck:
+      test: [CMD, test, -s, /run/gateway/agent-token]
+      interval: 2s
+      retries: 60
+  worker:
+    build: {context: ., dockerfile: worker/Containerfile}
+    depends_on: {gateway: {condition: service_healthy}}
+    environment:
+      CLAUDE_CODE_OAUTH_TOKEN: placeholder-the-gateway-substitutes-this
+      NODE_EXTRA_CA_CERTS: /run/gateway/ca.pem
+      SSL_CERT_FILE: /run/gateway/ca-bundle.pem
+      CURL_CA_BUNDLE: /run/gateway/ca-bundle.pem
+      GIT_SSL_CAINFO: /run/gateway/ca-bundle.pem
+    volumes: [run-gateway:/run/gateway:ro, ./:/workspace]
+    networks: [gated]
+volumes:
+  run-gateway:
+networks:
+  gated: {internal: true}
