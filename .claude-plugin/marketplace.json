@@ -1,0 +1,11 @@
+{
+  "name": "agent-spike",
+  "owner": {"name": "lab529"},
+  "plugins": [
+    {
+      "name": "workflow",
+      "source": "./plugins/workflow",
+      "description": "The template's workflow skills, shipped as a plugin instead of a vendored copy"
+    }
+  ]
+}
