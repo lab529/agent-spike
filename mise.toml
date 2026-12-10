@@ -1,0 +1,5 @@
+# Project workflows as mise tasks: a task that doesn't exist fails, which is the
+# "red until wired" behaviour ADR 0005 built by hand.
+[tasks.verify]
+description = "decide whether the work is acceptable"
+run = "bash tests/hello.test.sh"
